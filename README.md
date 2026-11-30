@@ -10,7 +10,7 @@ This mod fixes how Claude's replies and your own messages are drawn. For each li
 - a right-to-left isolate around the whole line;
 - a left-to-right isolate around each English word, path or code span, so dots, brackets and numbers stay where they belong.
 
-Only the drawing changes. The stored conversation, and anything you copy, stay exactly as written. Code blocks, link addresses, English-only text and English-only table cells are left alone.
+Only the drawing changes: the stored conversation stays exactly as written. Text you select and copy by hand from an Arabic line carries the invisible marks with it. Code blocks, inline code, link addresses, English-only text and English-only table cells are never marked, so commands copied from them stay clean.
 
 | Before | After |
 |---|---|
@@ -37,12 +37,22 @@ In the Claude desktop app, where `/plugin` does not run: click **+** next to the
 
 A mod installed from the terminal at the user scope also loads in the desktop app's Code tab.
 
+## Markdown it keeps intact
+
+Marks are placed so that bold, italic and strikethrough still render (`**مرحبا.**`, `**init()**`, `_useState_`), a pair of brackets is never split (`(مثل React)`), link labels are fixed inside the link, and nothing is added inside code spans, code blocks (including nested and `~~~` fences), link addresses, or reference-link definitions.
+
 ## How a line is judged Arabic
 
 - In a reply that is mostly Arabic, every line that has an Arabic word is treated as Arabic.
-- Otherwise a line counts as Arabic when it starts with Arabic, or when its Arabic words are at least half its English words (technical Arabic sentences carry many English terms).
+- Otherwise a line counts as Arabic when its first letter is Arabic, or when its Arabic words are at least half its English words (technical Arabic sentences carry many English terms).
+- Only letters count: Arabic punctuation such as `،` or `؟` alone does not make a line Arabic.
 
 An English reply that quotes one Arabic word stays left to right.
+
+## Known limits
+
+- In a terminal, how isolate marks render depends on the terminal emulator; the desktop app's Code tab renders them fully.
+- Indented (four-space) code blocks are not detected; fenced blocks are.
 
 ## Develop
 
