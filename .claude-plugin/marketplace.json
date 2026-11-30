@@ -1,0 +1,16 @@
+{
+  "name": "claude-arabic-bidi",
+  "owner": {
+    "name": "Ahmed Nagdy"
+  },
+  "metadata": {
+    "description": "A Claude Code mod that makes mixed Arabic and English messages readable."
+  },
+  "plugins": [
+    {
+      "name": "arabic-bidi",
+      "source": "./",
+      "description": "Makes mixed Arabic and English messages read right to left, with English words and code kept intact."
+    }
+  ]
+}

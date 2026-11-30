@@ -1,0 +1,8 @@
+{
+  "name": "arabic-bidi",
+  "version": "0.1.0",
+  "description": "Makes mixed Arabic and English messages read right to left, with English words and code kept intact.",
+  "author": { "name": "Ahmed Nagdy" },
+  "homepage": "https://github.com/amElnagdy/claude-arabic-bidi",
+  "license": "MIT"
+}
