@@ -36,6 +36,11 @@ const TABLE_ROW = /^\s*\|.*\|\s*$/
 const TABLE_RULE = /^\s*:?-+:?\s*$/
 const UNESCAPED_PIPE = /(?<!\\)\|/
 
+// Lines longer than this are left alone: prose lines are far shorter, and the work per line
+// grows faster than its length. Link labels nest at most this deep before reading as text.
+const MAX_LINE_LENGTH = 2000
+const MAX_LABEL_DEPTH = 2
+
 const SENTENCE_PUNCTUATION = /^[.,;:!?،؛؟…]+$/
 const OPENERS: Record<string, string> = { '(': ')', '[': ']', '{': '}' }
 const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
@@ -123,7 +128,7 @@ function charKind(c: string): Kind {
   return 'N'
 }
 
-function tokenize(text: string): Unit[] {
+function tokenize(text: string, depth = 0): Unit[] {
   const units: Unit[] = []
   let i = 0
   const atom = (end: number, kind: Kind) => {
@@ -158,7 +163,7 @@ function tokenize(text: string): Unit[] {
       if (end > 0) {
         const label = text.slice(open + 1, labelEnd)
         const hasArabic = ARABIC_LETTER.test(label)
-        const fixedLabel = hasArabic ? isolateLatin(tokenize(label)) : label
+        const fixedLabel = hasArabic && depth < MAX_LABEL_DEPTH ? isolateLatin(tokenize(label, depth + 1)) : label
         units.push({
           text: text.slice(i, open + 1) + fixedLabel + text.slice(labelEnd, end + 1),
           kind: hasArabic ? 'R' : 'L',
@@ -269,7 +274,7 @@ function readsAsArabic(line: string, isArabicMessage: boolean): boolean {
 }
 
 function fixLine(line: string, isArabicMessage: boolean): string {
-  if (LINK_DEFINITION.test(line)) return line
+  if (line.length > MAX_LINE_LENGTH || LINK_DEFINITION.test(line)) return line
   const prefix = LINE_PREFIX.exec(line)?.[1] ?? ''
   const body = line.slice(prefix.length).replace(BIDI_MARKS, '')
   if (!readsAsArabic(body, isArabicMessage)) return line

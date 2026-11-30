@@ -145,6 +145,16 @@ test('fixing text twice, or text already marked by hand, gives the same result a
   }
 })
 
+test('pathological lines finish quickly; very long lines are left alone', () => {
+  const started = Date.now()
+  fixBidi('نص عربي ' + '('.repeat(1900) + 'React' + ')'.repeat(90))
+  fixBidi('نص عربي ' + '['.repeat(1900) + 'x](y)')
+  fixBidi('نص عربي ' + '[[[[[[[[React](a)](b)](c)](d)](e)](f)](g)](h)')
+  expect(Date.now() - started).toBeLessThan(1000)
+  const long = 'نص عربي React ' + 'x'.repeat(2100)
+  expect(fixBidi(long)).toBe(long)
+})
+
 for (const surface of ['desktop', 'terminal'] as const) {
   for (const component of ['AssistantMessage', 'UserMessage'] as const) {
     test(`${component} on ${surface}: Arabic is marked, English passes through untouched`, async ($, on) => {
