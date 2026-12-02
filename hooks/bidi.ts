@@ -273,13 +273,24 @@ function readsAsArabic(line: string, isArabicMessage: boolean): boolean {
   return ARABIC_LETTER.test(firstLetter) || arabicWords * 2 >= countWords(line, LATIN_LETTER)
 }
 
-function fixLine(line: string, isArabicMessage: boolean): string {
+// The app lays a whole list out in the direction of its first item, so in an Arabic message a
+// list item, heading or quote with no Arabic word ("- **Backend:**", "- `npm test`") is made
+// right-to-left too, its English kept whole in one left-to-right isolate. Plain lines, HTML
+// and table cells with no Arabic word stay as they are.
+function isLabelInArabicBlock(prefix: string, units: Unit[], isArabicMessage: boolean): boolean {
+  return isArabicMessage && prefix.trim() !== '' && units.some(unit => unit.kind === 'L')
+}
+
+function fixLine(line: string, isArabicMessage: boolean, isTableCell = false): string {
   if (line.length > MAX_LINE_LENGTH || LINK_DEFINITION.test(line)) return line
   const prefix = LINE_PREFIX.exec(line)?.[1] ?? ''
   const body = line.slice(prefix.length).replace(BIDI_MARKS, '')
-  if (!readsAsArabic(body, isArabicMessage)) return line
+  const units = tokenize(body)
+  if (!readsAsArabic(body, isArabicMessage) && (isTableCell || !isLabelInArabicBlock(prefix, units, isArabicMessage))) {
+    return line
+  }
 
-  const inner = isolateLatin(tokenize(body))
+  const inner = isolateLatin(units)
   // Emphasis delimiters and trailing spaces at the edges stay outside the line's marks, so
   // CommonMark still reads "**…**" at the start or end of a line as emphasis.
   const lead = /^[*_~]+/.exec(inner)?.[0] ?? ''
@@ -292,7 +303,7 @@ function fixTableRow(row: string, isArabicMessage: boolean): string {
   return row
     .split(UNESCAPED_PIPE)
     .map((cell, i, cells) =>
-      i === 0 || i === cells.length - 1 || TABLE_RULE.test(cell) ? cell : fixLine(cell, isArabicMessage))
+      i === 0 || i === cells.length - 1 || TABLE_RULE.test(cell) ? cell : fixLine(cell, isArabicMessage, true))
     .join('|')
 }
 
