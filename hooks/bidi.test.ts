@@ -128,6 +128,44 @@ test('markdown block syntax at the start of a line keeps working', () => {
   expect(fixed('نص عربي في آخره مسافتين  ')).toBe('{M}{R}نص عربي في آخره مسافتين{P}  ')
 })
 
+// The app lays a list out in the direction of its first item, so an item with no Arabic word
+// (a bold label, a lone code span) would turn the whole list left to right.
+const LIST_LABEL_CASES = [
+  '- **Backend:**',
+  '- `npm run build`',
+  '  - `GET /users/:id`',
+  '1. **Frontend**',
+  '### Results',
+  '> **Note:**',
+]
+
+test('in an Arabic message, a list item, heading or quote with no Arabic word is right-to-left too', () => {
+  const message = (line: string) => `${line}\nنص عربي بعده هنا.`
+  const firstLine = (line: string) => fixed(message(line)).split('\n')[0]
+  expect(firstLine('- **Backend:**')).toBe('- **{M}{R}{L}Backend{P}:{P}**')
+  expect(firstLine('- `npm run build`')).toBe('- {M}{R}{L}`npm run build`{P}{P}')
+  expect(firstLine('  - `GET /users/:id`')).toBe('  - {M}{R}{L}`GET /users/:id`{P}{P}')
+  expect(firstLine('1. **Frontend**')).toBe('1. **{M}{R}{L}Frontend{P}{P}**')
+  expect(firstLine('### Results')).toBe('### {M}{R}{L}Results{P}{P}')
+  expect(firstLine('> **Note:**')).toBe('> **{M}{R}{L}Note{P}:{P}**')
+  for (const line of LIST_LABEL_CASES) {
+    expect(emphasis(fixBidi(message(line)))).toEqual(emphasis(message(line)))
+    const once = fixBidi(message(line))
+    expect(show(fixBidi(once))).toBe(show(once))
+  }
+})
+
+test('outside a list item, heading or quote, a line with no Arabic word is left alone', () => {
+  const message = 'نص عربي هنا عن الموضوع.\nPlain English line\n<details>\n| git pull | git push |'
+  const lines = fixBidi(message).split('\n')
+  expect(lines.slice(1)).toEqual(['Plain English line', '<details>', '| git pull | git push |'])
+})
+
+test('an English message with a list keeps its English items left-to-right', () => {
+  const reply = 'Steps to follow:\n- **Build:** run the build\n- مرحبا means hello in Arabic, keep it.'
+  expect(fixBidi(reply).split('\n').slice(0, 2)).toEqual(['Steps to follow:', '- **Build:** run the build'])
+})
+
 test('tables are fixed cell by cell, splitting only where GitHub does', () => {
   expect(fixed('| git pull | بيجيب آخر تعديلات |')).toBe('| git pull | {M}{R}بيجيب آخر تعديلات{P} |')
   expect(fixed('| a \\| ب | شرح |')).toBe('| {M}{R}{L}a{P} \\| ب{P} | {M}{R}شرح{P} |')
